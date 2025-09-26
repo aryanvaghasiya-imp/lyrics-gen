@@ -10,7 +10,7 @@ import React, {
 interface VideoCanvasSettings {
   comboMode: boolean;
   selectedPalette: string;
-  selectedAnimation: string;
+  animationConfig: AnimationConfig;
   glowEffect: boolean;
   fontCategory: string;
 }
@@ -20,6 +20,14 @@ interface VideoCanvasProps {
   currentLine: number;
   isPlaying: boolean;
   settings: VideoCanvasSettings;
+}
+
+interface AnimationConfig {
+  type: string;
+  intensity: number;
+  speed: number;
+  direction: "up" | "down" | "left" | "right";
+  easing: "ease" | "linear" | "ease-in" | "ease-out" | "ease-in-out";
 }
 
 // Enhanced font families with weights and styles
@@ -288,17 +296,15 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
       (lineIndex: number) => {
         if (settings.fontCategory === "auto") {
           const font = allFonts[lineIndex % allFonts.length];
-          return `${font.class} font-${
-            font.weights[Math.floor(Math.random() * font.weights.length)]
-          }`;
+          return `${font.class} font-${font.weights[Math.floor(Math.random() * font.weights.length)]
+            }`;
         } else {
           const categoryFonts =
             fontFamilies[settings.fontCategory as keyof typeof fontFamilies] ||
             allFonts;
           const font = categoryFonts[lineIndex % categoryFonts.length];
-          return `${font.class} font-${
-            font.weights[Math.floor(Math.random() * font.weights.length)]
-          }`;
+          return `${font.class} font-${font.weights[Math.floor(Math.random() * font.weights.length)]
+            }`;
         }
       },
       [settings.fontCategory]
@@ -334,10 +340,11 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
     const getAnimationForLine = useCallback(() => {
       return (
         animationClasses[
-          settings.selectedAnimation as keyof typeof animationClasses
+        settings.animationConfig.type as keyof typeof animationClasses
         ] || "animate-fade-in-smooth"
       );
-    }, [settings.selectedAnimation]);
+    }, [settings.animationConfig.type]);
+
 
     // Enhanced word-by-word animation handler
     useEffect(() => {
@@ -348,7 +355,7 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
         setDisplayedLine(line);
         setCurrentWords(words);
 
-        const isWordReveal = settings.selectedAnimation === "word-reveal";
+        const isWordReveal = settings.animationConfig.type === "word-reveal";
 
         setLineStyle({
           font: getFontForLine(currentLine),
@@ -367,7 +374,7 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
               }
               return prev + 1;
             });
-          }, 200); // Faster reveal for better UX
+          }, 200);
 
           return () => clearInterval(wordInterval);
         } else {
@@ -387,12 +394,12 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
     // Enhanced word animation with better performance
     const getWordAnimation = useCallback(
       (index: number, totalWords: number) => {
-        if (settings.selectedAnimation === "word-reveal") {
+        if (settings.animationConfig.type === "word-reveal") {
           const animations = Object.values(wordAnimationClasses);
           return animations[index % animations.length];
         }
 
-        if (settings.selectedAnimation in animationClasses) {
+        if (settings.animationConfig.type in animationClasses) {
           return "";
         }
 
@@ -403,7 +410,7 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
         ];
         return baseAnimations[index % baseAnimations.length];
       },
-      [settings.selectedAnimation]
+      [settings.animationConfig.type]
     );
 
     // Enhanced heavy word detection with scoring
@@ -427,7 +434,7 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
       if (!displayedLine) return null;
 
       const shouldUseComboMode =
-        settings.comboMode || settings.selectedAnimation === "word-reveal";
+        settings.comboMode || settings.animationConfig.type === "word-reveal";
 
       if (shouldUseComboMode) {
         const words = displayedLine.split(" ");
@@ -446,8 +453,8 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
               const sizeClass = isHeavyWord
                 ? "text-5xl md:text-8xl lg:text-9xl"
                 : word.length > 8
-                ? "text-3xl md:text-5xl lg:text-6xl"
-                : "text-4xl md:text-6xl lg:text-7xl";
+                  ? "text-3xl md:text-5xl lg:text-6xl"
+                  : "text-4xl md:text-6xl lg:text-7xl";
 
               const weightClass = isHeavyWord ? "font-black" : "font-bold";
               const scaleClass = isHeavyWord ? "scale-125" : "scale-100";
@@ -462,10 +469,9 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
                     ${weightClass}
                     ${scaleClass}
                     ${glowClass}
-                    ${
-                      isVisible
-                        ? getWordAnimation(index, words.length)
-                        : "opacity-0 translate-y-8"
+                    ${isVisible
+                      ? getWordAnimation(index, words.length)
+                      : "opacity-0 translate-y-8"
                     }
                     transition-all duration-700 ease-out
                     transform-gpu
@@ -551,33 +557,28 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
           ref={containerRef}
           className="absolute inset-0 flex items-center justify-center p-4 md:p-8 cinematic-bars-gradient"
         >
-          {/* Subtle background effects */}
           <div className="absolute inset-0 overlay-grain-subtle" />
           <div className="absolute inset-0 overlay-lightleak-soft" />
-
-          {/* Text content */}
           <div className="relative z-10 max-w-6xl w-full text-center transform-gpu">
             {renderText}
           </div>
         </div>
 
-        {/* Enhanced status indicator */}
+        {/* Status indicator */}
         <div className="absolute top-4 left-4 flex items-center gap-2 z-20">
           <div
-            className={`w-3 h-3 rounded-full ${
-              isPlaying ? "bg-red-500 animate-pulse" : "bg-yellow-400"
-            } ring-2 ring-white/50`}
+            className={`w-3 h-3 rounded-full ${isPlaying ? "bg-red-500 animate-pulse" : "bg-yellow-400"
+              } ring-2 ring-white/50`}
           />
           <span className="text-sm font-mono text-black bg-white/90 px-2 py-1 rounded-lg shadow-lg font-semibold">
             {isPlaying ? "● RECORDING" : "⏸️ PREVIEW"}
           </span>
         </div>
 
-        {/* Enhanced timeline with progress */}
+        {/* Timeline */}
         {lyrics.length > 0 && (
           <div className="absolute bottom-4 left-4 right-4 z-20">
             <div className="bg-black/70 backdrop-blur-sm rounded-2xl p-4 shadow-2xl">
-              {/* Progress bar */}
               <div className="bg-white/20 rounded-full h-3 mb-2 overflow-hidden">
                 <div
                   className="bg-gradient-to-r from-cyan-400 to-purple-500 h-full rounded-full transition-all duration-500 ease-out shadow-lg"
@@ -586,8 +587,6 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
                   }}
                 />
               </div>
-
-              {/* Stats */}
               <div className="flex justify-between items-center text-xs font-mono">
                 <div className="flex gap-4">
                   <span className="text-white bg-black/50 px-2 py-1 rounded">
@@ -597,12 +596,13 @@ export const VideoCanvas = forwardRef<HTMLCanvasElement, VideoCanvasProps>(
                     {Math.round(((currentLine + 1) / lyrics.length) * 100)}%
                   </span>
                 </div>
-
                 <div className="text-white/80">
                   <span className="bg-black/50 px-2 py-1 rounded">
                     {settings.selectedPalette.toUpperCase()} |{" "}
                     {settings.fontCategory.toUpperCase()} |{" "}
-                    {settings.selectedAnimation.replace("-", " ").toUpperCase()}
+                    {settings.animationConfig.type
+                      .replace("-", " ")
+                      .toUpperCase()}
                   </span>
                 </div>
               </div>

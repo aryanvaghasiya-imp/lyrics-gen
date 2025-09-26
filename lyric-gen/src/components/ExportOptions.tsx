@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Download, Video, Image, FileText, Smartphone, Monitor, Tv, Cloud, Zap } from 'lucide-react';
+import { Download, Video, Image, FileText, Smartphone, Monitor, Tv, Zap } from 'lucide-react';
 
 interface ExportOptionsProps {
   exportQuality: string;
@@ -207,21 +207,6 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
               </>
             )}
           </Button>
-
-          {/* Quick Actions */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Quick Export</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" size="sm" disabled={isExporting}>
-                <Cloud className="w-3 h-3 mr-1" />
-                Cloud Save
-              </Button>
-              <Button variant="outline" size="sm" disabled={isExporting}>
-                <Smartphone className="w-3 h-3 mr-1" />
-                Mobile Version
-              </Button>
-            </div>
-          </div>
         </div>
       </div>
     </Card>

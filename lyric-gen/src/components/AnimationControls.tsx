@@ -21,15 +21,39 @@ import {
   List,
   Play,
   Square,
+  RotateCcw,
 } from "lucide-react";
 
+// Enhanced interface with proper typing
 interface AnimationControlsProps {
-  selectedAnimation: string;
-  onAnimationChange: (animation: string) => void;
+  animationConfig: {
+    type: string;
+    intensity: number;
+    speed: number;
+    direction: 'left' | 'right' | 'up' | 'down';
+    easing: 'linear' | 'ease' | 'bounce' | 'elastic';
+  };
+  onAnimationChange: (config: any) => void;
+  glowEffect: boolean;
+  onGlowEffectChange: (glow: boolean) => void;
+  comboMode: boolean;
+  onComboModeChange: (combo: boolean) => void;
 }
 
-// Enhanced animation styles mapped to your CSS classes
-const animationStyles = {
+// Enhanced animation styles with better typing
+interface AnimationStyle {
+  name: string;
+  description: string;
+  icon: React.ComponentType<any>;
+  preview: string;
+  category: string;
+  popularity: number;
+  intensity: 'subtle' | 'medium' | 'high';
+  cssClass: string;
+  demoText: string;
+}
+
+const animationStyles: Record<string, AnimationStyle> = {
   "fade-slide": {
     name: "Fade + Slide",
     description: "Smooth fade-in with upward slide motion",
@@ -263,48 +287,69 @@ const animationStyles = {
   },
 };
 
-// Category labels and colors
+// Enhanced category configuration
 const categoryConfig = {
   entrance: {
     label: "Entrance",
     color: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+    icon: ArrowDown,
   },
   sequential: {
     label: "Sequential",
     color: "bg-purple-500/20 text-purple-300 border-purple-500/30",
+    icon: Type,
   },
   special: {
     label: "Special",
     color: "bg-pink-500/20 text-pink-300 border-pink-500/30",
+    icon: Sparkles,
   },
   motion: {
     label: "Motion",
     color: "bg-green-500/20 text-green-300 border-green-500/30",
+    icon: Move3D,
   },
   color: {
     label: "Color",
     color: "bg-orange-500/20 text-orange-300 border-orange-500/30",
+    icon: Zap,
   },
 };
 
-// Intensity indicators
+// Enhanced intensity configuration
 const intensityConfig = {
-  subtle: { label: "Subtle", color: "bg-green-500/20 text-green-300", level: 1 },
-  medium: { label: "Medium", color: "bg-yellow-500/20 text-yellow-300", level: 2 },
-  high: { label: "High", color: "bg-red-500/20 text-red-300", level: 3 },
+  subtle: {
+    label: "Subtle",
+    color: "bg-green-500/20 text-green-300",
+    level: 1,
+    description: "Light effects for subtle emphasis"
+  },
+  medium: {
+    label: "Medium",
+    color: "bg-yellow-500/20 text-yellow-300",
+    level: 2,
+    description: "Balanced effects for good visibility"
+  },
+  high: {
+    label: "High",
+    color: "bg-red-500/20 text-red-300",
+    level: 3,
+    description: "Bold effects for maximum impact"
+  },
 };
 
-// Animation Preview Component
-const AnimationPreview: React.FC<{ 
-  animationKey: string; 
-  animation: typeof animationStyles[keyof typeof animationStyles];
+// Enhanced Animation Preview Component
+const AnimationPreview: React.FC<{
+  animationKey: string;
+  animation: AnimationStyle;
   isPlaying: boolean;
+  isSelected: boolean;
   onTogglePlay: (key: string) => void;
-}> = ({ animationKey, animation, isPlaying, onTogglePlay }) => {
+}> = ({ animationKey, animation, isPlaying, isSelected, onTogglePlay }) => {
   const renderDemoText = () => {
     if (animationKey === "word-reveal") {
       return (
-        <div className={animation.cssClass}>
+        <div className={`${animation.cssClass} ${isSelected ? 'ring-2 ring-primary/30' : ''}`}>
           {animation.demoText.split(" ").map((word, i) => (
             <span key={i} className="inline-block mr-1">
               {word}
@@ -313,9 +358,9 @@ const AnimationPreview: React.FC<{
         </div>
       );
     }
-    
+
     return (
-      <div className={animation.cssClass}>
+      <div className={`${animation.cssClass} ${isSelected ? 'ring-2 ring-primary/30 rounded' : ''}`}>
         {animation.demoText}
       </div>
     );
@@ -323,21 +368,20 @@ const AnimationPreview: React.FC<{
 
   return (
     <div className="relative group">
-      <div className={`w-full h-16 bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg border border-gray-700/50 flex items-center justify-center transition-all duration-300 ${
-        isPlaying ? 'ring-2 ring-primary/50' : ''
-      }`}>
+      <div className={`w-full h-16 bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg border-2 flex items-center justify-center transition-all duration-300 ${isSelected ? 'border-primary/50 shadow-lg shadow-primary/20' : 'border-gray-700/50 hover:border-primary/30'
+        } ${isPlaying ? 'ring-2 ring-primary/50' : ''}`}>
         <div className="text-lg font-semibold text-white/90">
           {renderDemoText()}
         </div>
       </div>
-      
+
       <button
         onClick={() => onTogglePlay(animationKey)}
-        className={`absolute top-2 right-2 p-1.5 rounded-full bg-black/50 backdrop-blur-sm border transition-all duration-200 ${
-          isPlaying 
-            ? 'border-primary/50 text-primary' 
-            : 'border-white/20 text-white/70 hover:text-primary hover:border-primary/30'
-        }`}
+        className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-sm border transition-all duration-200 ${isPlaying
+            ? 'border-primary/50 text-primary bg-primary/10'
+            : 'border-white/20 text-white/70 hover:text-primary hover:border-primary/30 bg-black/50'
+          }`}
+        title={isPlaying ? "Stop preview" : "Play preview"}
       >
         {isPlaying ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
       </button>
@@ -346,8 +390,12 @@ const AnimationPreview: React.FC<{
 };
 
 export const AnimationControls: React.FC<AnimationControlsProps> = ({
-  selectedAnimation,
+  animationConfig,
   onAnimationChange,
+  glowEffect,
+  onGlowEffectChange,
+  comboMode,
+  onComboModeChange,
 }) => {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -358,13 +406,20 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
   const [playingAnimation, setPlayingAnimation] = useState<string | null>(null);
   const [copiedAnimation, setCopiedAnimation] = useState<string | null>(null);
 
+  // Enhanced selection handling
+  const selectedAnimation = animationConfig?.type || "fade-slide";
+
   // Load user preferences from localStorage
   useEffect(() => {
     const savedPrefs = localStorage.getItem('animationPreferences');
     if (savedPrefs) {
-      const prefs = JSON.parse(savedPrefs);
-      setFavorites(prefs.favorites || []);
-      setRecentlyUsed(prefs.recentlyUsed || []);
+      try {
+        const prefs = JSON.parse(savedPrefs);
+        setFavorites(prefs.favorites || []);
+        setRecentlyUsed(prefs.recentlyUsed || []);
+      } catch (error) {
+        console.warn('Failed to load animation preferences:', error);
+      }
     }
   }, []);
 
@@ -374,57 +429,81 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
     localStorage.setItem('animationPreferences', JSON.stringify(prefs));
   }, [favorites, recentlyUsed]);
 
+  // Enhanced favorite toggle with feedback
   const toggleFavorite = (animationKey: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setFavorites(prev => 
-      prev.includes(animationKey) 
+    setFavorites(prev => {
+      const newFavorites = prev.includes(animationKey)
         ? prev.filter(fav => fav !== animationKey)
-        : [...prev, animationKey]
-    );
+        : [...prev, animationKey];
+      return newFavorites;
+    });
   };
 
+  // Enhanced animation selection with better validation
   const handleAnimationSelect = (animationKey: string) => {
-    onAnimationChange(animationKey);
-    
-    // Add to recently used
+    if (!animationStyles[animationKey]) {
+      console.warn(`Animation "${animationKey}" not found`);
+      return;
+    }
+
+    const newConfig = {
+      ...animationConfig,
+      type: animationKey
+    };
+
+    onAnimationChange(newConfig);
+
+    // Add to recently used with deduplication
     setRecentlyUsed(prev => {
       const filtered = prev.filter(key => key !== animationKey);
       return [animationKey, ...filtered].slice(0, 5);
     });
   };
 
-  const copyAnimationCode = (animationKey: string, e: React.MouseEvent) => {
+  // Enhanced copy functionality
+  const copyAnimationCode = async (animationKey: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const animation = animationStyles[animationKey as keyof typeof animationStyles];
+    const animation = animationStyles[animationKey];
+    if (!animation) return;
+
     const code = `className="${animation.cssClass}"`;
-    
-    navigator.clipboard.writeText(code);
-    setCopiedAnimation(animationKey);
-    setTimeout(() => setCopiedAnimation(null), 2000);
+
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedAnimation(animationKey);
+      setTimeout(() => setCopiedAnimation(null), 2000);
+    } catch (error) {
+      console.warn('Failed to copy animation code:', error);
+    }
   };
 
   const toggleAnimationPlay = (animationKey: string) => {
     setPlayingAnimation(playingAnimation === animationKey ? null : animationKey);
   };
 
-  // Filter and sort animations
+  // Enhanced filter and sort animations
   const filteredAnimations = useMemo(() => {
     let filtered = Object.entries(animationStyles).filter(
-      ([key, anim]) =>
-        anim.name.toLowerCase().includes(search.toLowerCase()) ||
-        anim.description.toLowerCase().includes(search.toLowerCase()) ||
-        anim.category.includes(search.toLowerCase())
+      ([key, anim]) => {
+        const matchesSearch =
+          anim.name.toLowerCase().includes(search.toLowerCase()) ||
+          anim.description.toLowerCase().includes(search.toLowerCase()) ||
+          anim.category.toLowerCase().includes(search.toLowerCase());
+
+        const matchesCategory = selectedCategory === "all" || anim.category === selectedCategory;
+        return matchesSearch && matchesCategory;
+      }
     );
 
-    if (selectedCategory !== "all") {
-      filtered = filtered.filter(
-        ([key, anim]) => anim.category === selectedCategory
-      );
-    }
-
-    // Sort animations
+    // Enhanced sorting
     filtered.sort(([keyA, animA], [keyB, animB]) => {
       if (sortBy === "popularity") {
+        // Favorites first, then by popularity
+        const aFav = favorites.includes(keyA);
+        const bFav = favorites.includes(keyB);
+        if (aFav && !bFav) return -1;
+        if (!aFav && bFav) return 1;
         return animB.popularity - animA.popularity;
       } else if (sortBy === "recent") {
         const aIndex = recentlyUsed.indexOf(keyA);
@@ -434,19 +513,13 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
         if (bIndex === -1) return -1;
         return aIndex - bIndex;
       }
+      // Name sort with favorites first
+      const aFav = favorites.includes(keyA);
+      const bFav = favorites.includes(keyB);
+      if (aFav && !bFav) return -1;
+      if (!aFav && bFav) return 1;
       return animA.name.localeCompare(animB.name);
     });
-
-    // Bring favorites to top
-    if (sortBy !== "recent") {
-      filtered.sort(([keyA], [keyB]) => {
-        const aFav = favorites.includes(keyA);
-        const bFav = favorites.includes(keyB);
-        if (aFav && !bFav) return -1;
-        if (!aFav && bFav) return 1;
-        return 0;
-      });
-    }
 
     return filtered;
   }, [search, selectedCategory, sortBy, favorites, recentlyUsed]);
@@ -459,131 +532,208 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
     return Array.from(uniqueCategories);
   }, []);
 
+  // Reset all filters
+  const resetFilters = () => {
+    setSearch("");
+    setSelectedCategory("all");
+    setSortBy("popularity");
+  };
+
   return (
     <div className="space-y-4">
-      {/* Header */}
+      {/* Enhanced Header */}
       <div className="flex items-center justify-between">
-        <Label className="text-lg font-semibold">Animation Style</Label>
+        <div className="flex items-center gap-3">
+          <Label className="text-lg font-semibold">Animation Style</Label>
+        </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
             <button
               onClick={() => setViewMode("grid")}
-              className={`p-1.5 rounded-md transition-all ${
-                viewMode === "grid" 
-                  ? "bg-primary text-primary-foreground" 
+              className={`p-1.5 rounded-md transition-all ${viewMode === "grid"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
+              title="Grid view"
             >
               <Grid3X3 className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`p-1.5 rounded-md transition-all ${
-                viewMode === "list" 
-                  ? "bg-primary text-primary-foreground" 
+              className={`p-1.5 rounded-md transition-all ${viewMode === "list"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+                }`}
+              title="List view"
             >
               <List className="w-4 h-4" />
             </button>
           </div>
           <div className="text-sm text-muted-foreground">
-            {filteredAnimations.length} animations
+            {filteredAnimations.length} of {Object.keys(animationStyles).length}
           </div>
         </div>
       </div>
 
-      {/* Search */}
+      {/* Enhanced Additional Controls */}
+      <div className="grid grid-cols-2 gap-4">
+        <Card className="p-3 bg-card/50 border-border/50 hover:bg-card/70 transition-colors">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="glow-effect" className="text-sm font-medium cursor-pointer">
+              Glow Effect
+            </Label>
+            <input
+              id="glow-effect"
+              type="checkbox"
+              checked={glowEffect}
+              onChange={(e) => onGlowEffectChange(e.target.checked)}
+              className="w-4 h-4 text-primary bg-border border-border rounded focus:ring-primary focus:ring-2"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Add glowing aura to text
+          </p>
+        </Card>
+
+        <Card className="p-3 bg-card/50 border-border/50 hover:bg-card/70 transition-colors">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="combo-mode" className="text-sm font-medium cursor-pointer">
+              Combo Mode
+            </Label>
+            <input
+              id="combo-mode"
+              type="checkbox"
+              checked={comboMode}
+              onChange={(e) => onComboModeChange(e.target.checked)}
+              className="w-4 h-4 text-primary bg-border border-border rounded focus:ring-primary focus:ring-2"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Different animations per word
+          </p>
+        </Card>
+      </div>
+
+      {/* Enhanced Search with reset */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
         <Input
           type="text"
-          placeholder="Search animations by name, description, or category..."
+          placeholder="Search animations by name, description, category..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="pl-10 pr-4 py-2 bg-background/50 border-border/50 focus:border-primary transition-all duration-200"
+          className="pl-10 pr-10 py-2 bg-background/50 border-border/50 focus:border-primary transition-all duration-200"
         />
+        {search && (
+          <button
+            onClick={() => setSearch("")}
+            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            title="Clear search"
+          >
+            ×
+          </button>
+        )}
       </div>
 
-      {/* Filters and Sorting */}
-      <div className="flex flex-wrap gap-2 items-center justify-between">
-        <div className="flex items-center gap-2 flex-wrap">
+      {/* Enhanced Filters and Sorting */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Filters:</span>
+            {(search || selectedCategory !== "all") && (
+              <button
+                onClick={resetFilters}
+                className="flex items-center gap-1 text-xs text-primary hover:underline"
+                title="Reset all filters"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
+            <button
+              onClick={() => setSortBy("recent")}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all duration-200 ${sortBy === "recent"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+                }`}
+              title="Sort by recently used"
+            >
+              <Clock className="w-3 h-3" />
+              Recent
+            </button>
+            <button
+              onClick={() => setSortBy("popularity")}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all duration-200 ${sortBy === "popularity"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+                }`}
+              title="Sort by popularity"
+            >
+              <TrendingUp className="w-3 h-3" />
+              Popular
+            </button>
+            <button
+              onClick={() => setSortBy("name")}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all duration-200 ${sortBy === "name"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+                }`}
+              title="Sort alphabetically"
+            >
+              <Type className="w-3 h-3" />
+              A-Z
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
           <Badge
             variant={selectedCategory === "all" ? "default" : "outline"}
             className="cursor-pointer transition-all duration-200 hover:bg-primary/20"
             onClick={() => setSelectedCategory("all")}
           >
-            All
+            All Categories
           </Badge>
-          {categories.map((category) => (
-            <Badge
-              key={category}
-              variant={selectedCategory === category ? "default" : "outline"}
-              className={`cursor-pointer transition-all duration-200 hover:bg-primary/20 ${categoryConfig[category].color}`}
-              onClick={() => setSelectedCategory(category)}
-            >
-              {categoryConfig[category].label}
-            </Badge>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
-          <button
-            onClick={() => setSortBy("recent")}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all duration-200 ${
-              sortBy === "recent"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Clock className="w-3 h-3" />
-            Recent
-          </button>
-          <button
-            onClick={() => setSortBy("popularity")}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all duration-200 ${
-              sortBy === "popularity"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <TrendingUp className="w-3 h-3" />
-            Popular
-          </button>
-          <button
-            onClick={() => setSortBy("name")}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-all duration-200 ${
-              sortBy === "name"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Type className="w-3 h-3" />
-            A-Z
-          </button>
+          {categories.map((category) => {
+            const config = categoryConfig[category as keyof typeof categoryConfig];
+            const IconComponent = config?.icon;
+            return (
+              <Badge
+                key={category}
+                variant={selectedCategory === category ? "default" : "outline"}
+                className={`cursor-pointer transition-all duration-200 hover:bg-primary/20 flex items-center gap-1 ${config?.color || 'bg-gray-500/20 text-gray-300 border-gray-500/30'
+                  }`}
+                onClick={() => setSelectedCategory(category)}
+              >
+                {IconComponent && <IconComponent className="w-3 h-3" />}
+                {config?.label || category}
+              </Badge>
+            );
+          })}
         </div>
       </div>
 
-      {/* Animation Grid/List */}
-      <div className={`gap-3 max-h-96 overflow-y-auto pr-2 custom-scrollbar ${
-        viewMode === "grid" ? "grid grid-cols-1" : "space-y-2"
-      }`}>
+      {/* Enhanced Animation Grid/List */}
+      <div className={`gap-3 max-h-96 overflow-y-auto pr-2 custom-scrollbar ${viewMode === "grid" ? "grid grid-cols-1" : "space-y-2"
+        }`}>
         {filteredAnimations.map(([key, animation]) => {
           const IconComponent = animation.icon;
           const isSelected = selectedAnimation === key;
           const isFavorite = favorites.includes(key);
           const isRecent = recentlyUsed.includes(key);
+          const isPlaying = playingAnimation === key;
 
           return (
             <Card
               key={key}
-              className={`cursor-pointer transition-all duration-300 border-2 group hover:scale-[1.02] hover:shadow-lg ${
-                viewMode === "grid" ? "p-4" : "p-3"
-              } ${
-                isSelected
+              className={`cursor-pointer transition-all duration-300 border-2 group hover:scale-[1.02] hover:shadow-lg ${viewMode === "grid" ? "p-4" : "p-3"
+                } ${isSelected
                   ? "border-primary bg-primary/10 shadow-lg shadow-primary/20"
                   : "border-border/50 hover:border-primary/30 bg-card/50 hover:bg-card/80"
-              }`}
+                } ${isPlaying ? "ring-2 ring-primary/30" : ""}`}
               onClick={() => handleAnimationSelect(key)}
             >
               <div className={`flex items-start gap-3 ${viewMode === "list" ? "flex-row" : "flex-col"}`}>
@@ -592,7 +742,8 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
                   <AnimationPreview
                     animationKey={key}
                     animation={animation}
-                    isPlaying={playingAnimation === key}
+                    isPlaying={isPlaying}
+                    isSelected={isSelected}
                     onTogglePlay={toggleAnimationPlay}
                   />
                 </div>
@@ -601,23 +752,22 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
                 <div className="flex-1 min-w-0 space-y-2">
                   {/* Header with title and indicators */}
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <h4 className={`font-semibold text-sm ${
-                        isSelected ? "text-primary" : "text-foreground"
-                      }`}>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className={`font-semibold text-sm ${isSelected ? "text-primary" : "text-foreground"
+                        }`}>
                         {animation.name}
                       </h4>
-                      
+
                       {/* Indicators */}
                       <div className="flex items-center gap-1">
                         {isFavorite && (
-                          <Heart className="w-3 h-3 fill-red-400 text-red-400" />
+                          <Heart className="w-3 h-3 fill-red-400 text-red-400" title="Favorite" />
                         )}
                         {isRecent && (
-                          <Clock className="w-3 h-3 text-blue-400" />
+                          <Clock className="w-3 h-3 text-blue-400" title="Recently used" />
                         )}
                         {isSelected && (
-                          <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
+                          <div className="w-2 h-2 bg-primary rounded-full animate-pulse" title="Selected" />
                         )}
                       </div>
                     </div>
@@ -626,18 +776,19 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
                     <div className="flex items-center gap-1">
                       <button
                         onClick={(e) => toggleFavorite(key, e)}
-                        className={`p-1.5 rounded transition-all duration-200 ${
-                          isFavorite
-                            ? "text-red-400 hover:text-red-300"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
+                        className={`p-1.5 rounded transition-all duration-200 ${isFavorite
+                            ? "text-red-400 hover:text-red-300 bg-red-400/10"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                          }`}
+                        title={isFavorite ? "Remove from favorites" : "Add to favorites"}
                       >
                         <Heart className={`w-3 h-3 ${isFavorite ? "fill-current" : ""}`} />
                       </button>
-                      
+
                       <button
                         onClick={(e) => copyAnimationCode(key, e)}
-                        className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-all duration-200"
+                        className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-all duration-200"
+                        title="Copy CSS class"
                       >
                         {copiedAnimation === key ? (
                           <Check className="w-3 h-3 text-green-400" />
@@ -652,35 +803,32 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge
                       variant="outline"
-                      className={`text-xs py-0 px-1.5 ${
-                        categoryConfig[animation.category].color
-                      }`}
+                      className={`text-xs py-0 px-1.5 flex items-center gap-1 ${categoryConfig[animation.category as keyof typeof categoryConfig]?.color || 'bg-gray-500/20 text-gray-300 border-gray-500/30'
+                        }`}
                     >
-                      {categoryConfig[animation.category].label}
+                      {categoryConfig[animation.category as keyof typeof categoryConfig]?.label || animation.category}
                     </Badge>
                     <Badge
                       variant="outline"
-                      className={`text-xs py-0 px-1.5 ${
-                        intensityConfig[animation.intensity].color
-                      }`}
+                      className={`text-xs py-0 px-1.5 ${intensityConfig[animation.intensity]?.color || 'bg-gray-500/20 text-gray-300 border-gray-500/30'
+                        }`}
                     >
-                      {intensityConfig[animation.intensity].label}
+                      {intensityConfig[animation.intensity]?.label || animation.intensity}
                     </Badge>
-                    
-                    {/* Intensity Visual Indicator */}
-                    <div className="flex gap-0.5">
+
+                    {/* Enhanced Intensity Visual Indicator */}
+                    <div className="flex gap-0.5" title={intensityConfig[animation.intensity]?.description}>
                       {[1, 2, 3].map(i => (
                         <div
                           key={i}
-                          className={`w-1 h-3 rounded-full transition-all duration-300 ${
-                            i <= intensityConfig[animation.intensity].level
-                              ? animation.intensity === "subtle" 
-                                ? "bg-green-400" 
-                                : animation.intensity === "medium" 
-                                ? "bg-yellow-400" 
-                                : "bg-red-400"
+                          className={`w-1 h-3 rounded-full transition-all duration-300 ${i <= intensityConfig[animation.intensity]?.level
+                              ? animation.intensity === "subtle"
+                                ? "bg-green-400"
+                                : animation.intensity === "medium"
+                                  ? "bg-yellow-400"
+                                  : "bg-red-400"
                               : "bg-gray-600"
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -696,11 +844,10 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
                     {[...Array(5)].map((_, i) => (
                       <Star
                         key={i}
-                        className={`w-3 h-3 ${
-                          i < animation.popularity
+                        className={`w-3 h-3 ${i < animation.popularity
                             ? "fill-yellow-400 text-yellow-400"
                             : "text-muted-foreground/30"
-                        }`}
+                          }`}
                       />
                     ))}
                     <span className="text-xs text-muted-foreground ml-1">
@@ -722,19 +869,17 @@ export const AnimationControls: React.FC<AnimationControlsProps> = ({
         })}
       </div>
 
-      {/* No results state */}
+      {/* Enhanced No results state */}
       {filteredAnimations.length === 0 && (
         <div className="text-center py-8 text-muted-foreground">
           <Search className="w-8 h-8 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">No animations found matching your search.</p>
+          <p className="text-sm">No animations found matching your criteria.</p>
           <button
-            onClick={() => {
-              setSearch("");
-              setSelectedCategory("all");
-            }}
-            className="text-primary hover:underline text-xs mt-1"
+            onClick={resetFilters}
+            className="text-primary hover:underline text-xs mt-1 flex items-center gap-1 mx-auto"
           >
-            Clear filters
+            <RotateCcw className="w-3 h-3" />
+            Clear all filters
           </button>
         </div>
       )}
